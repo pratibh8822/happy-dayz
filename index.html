@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Happy Dayzzz — Demo</title>
+<meta name="description" content="Happy Dayzzz demo: alphabets, numbers, shapes, rhymes, parental control (screen time), progress tracker. Demo uses localStorage." />
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ---------- Base / Layout ---------- */
+  :root{
+    --brown:#4a3c31; --accent:#f59e0b; --accent-2:#fbbf24; --soft:#fff7e6;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; font-family:"Comic Neue", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:linear-gradient(135deg,#fff7e6 0%, #ffd6d6 50%, #d6eaff 100%);
+    color:var(--brown); min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  .container{max-width:980px;margin:0 auto;padding:1rem}
+
+  /* ---------- Top nav ---------- */
+  nav{position:sticky;top:0;background:rgba(249,213,211,0.9);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,0.08);z-index:999}
+  .nav-inner{display:flex;gap:.5rem;align-items:center;justify-content:center;padding:.6rem}
+  .nav-btn{background:var(--accent-2);border:0;padding:.55rem 1rem;border-radius:999px;font-weight:700;cursor:pointer;color:var(--brown);transition:all .18s;outline: none;}
+  .nav-btn:hover,.nav-btn:focus{background:var(--accent);color:#fff;box-shadow:0 6px 12px rgba(0,0,0,.12)}
+  .nav-btn[aria-current="page"]{background:var(--accent);color:#fff;cursor:default}
+
+  /* ---------- Hero ---------- */
+  header{padding:2.2rem 1rem;text-align:center}
+  .logo{font-size:4.4rem;user-select:none}
+  h1{font-size:2.6rem;margin:.2rem 0;color:#d97706;text-shadow:1px 1px 0 rgba(251,191,36,0.25)}
+  .cta{background:var(--accent-2);border:0;padding:.9rem 2rem;border-radius:999px;font-size:1.1rem;font-weight:800;cursor:pointer;box-shadow:0 8px 18px rgba(251,191,36,.35)}
+  .cta:hover,.cta:focus{background:var(--accent);color:#fff}
+
+  /* ---------- Cards ---------- */
+  .card{background:#fff;border-radius:1rem;padding:1.25rem;box-shadow:0 10px 30px rgba(0,0,0,0.08);margin-bottom:1.4rem}
+  h2{margin:0 0 .8rem;font-size:1.6rem;color:#b45309;text-align:center}
+
+  /* ---------- Learning Tabs ---------- */
+  .tabs{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-bottom:1rem}
+  .tab-btn{background:#fde68a;border:0;padding:.6rem 1rem;border-radius:999px;font-weight:800;cursor:pointer}
+  .tab-btn[aria-selected="true"]{background:var(--accent);color:#fff;cursor:default}
+  .learning-wrapper{display:flex;justify-content:center}
+  .learning-content{max-width:640px;width:100%;padding:1rem;border-radius:.9rem;position:relative}
+
+  .item-buttons{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-bottom:1rem}
+  .item-buttons button{width:56px;height:56px;border-radius:999px;border:0;background:#fde68a;font-weight:800;font-size:1.25rem;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(250,204,21,.25)}
+  .item-buttons button[aria-pressed="true"]{background:var(--accent);color:#fff;cursor:default}
+  .display-area{text-align:center;padding-top:.6rem}
+  .display-area img{max-width:200px;border-radius:.6rem;box-shadow:0 8px 18px rgba(0,0,0,0.08)}
+  .display-area p{font-weight:800;font-size:1.25rem;margin:.5rem 0}
+
+  .balls-container{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:.6rem}
+  .balls-container img{width:56px;height:56px;border-radius:50%}
+
+  .shape-button{width:84px;height:84px;border-radius:12px;border:0;background:#fde68a;display:flex;align-items:center;justify-content:center;cursor:pointer}
+
+  /* ---------- Star burst (CSS) ---------- */
+  .star-burst{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%);pointer-events:none;width:140px;height:140px;z-index:40}
+  .star-svg{width:22px;height:22px;position:absolute;fill:var(--accent-2);filter:drop-shadow(0 0 4px rgba(245,158,11,.45))}
+  /* positions */
+  .s1{left:50%;top:10%}
+  .s2{left:86%;top:30%}
+  .s3{left:86%;top:70%}
+  .s4{left:50%;top:90%}
+  .s5{left:14%;top:50%}
+  @keyframes starPop {
+    0%{opacity:1;transform:translate(0,0) scale(.6) rotate(0)}
+    100%{opacity:0;transform:translate(var(--tx,0),var(--ty,0)) scale(1.4) rotate(360deg)}
+  }
+  .star-anim{animation:starPop 1s ease-out forwards}
+
+  /* ---------- Rhymes ---------- */
+  .video-container{position:relative;padding-bottom:56.25%;height:0;border-radius:.8rem;overflow:hidden}
+  .video-container iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}
+  .video-controls{text-align:center;margin-top:.5rem}
+  .video-controls button{background:var(--accent-2);border:0;padding:.5rem 1rem;border-radius:999px;font-weight:800;cursor:pointer}
+
+  /* ---------- Parental Control ---------- */
+  .parental-grid{display:grid;gap:.6rem}
+  input,select{padding:.6rem .7rem;border-radius:.5rem;border:2px solid var(--accent-2);font-weight:700}
+  .countdown{font-weight:900;font-size:1.5rem;text-align:center;color:#b45309}
+  #break-overlay{position:fixed;inset:0;background:rgba(251,191,36,.95);display:none;align-items:center;justify-content:center;z-index:9999;flex-direction:column;padding:1rem}
+  #break-overlay.active{display:flex}
+  #break-overlay h3{font-size:2.2rem;color:#7c2d12;margin-bottom:1rem}
+
+  /* ---------- Progress ---------- */
+  .progress-list{min-height:2rem;font-weight:800;color:#92400e}
+
+  /* ---------- Footer ---------- */
+  footer{text-align:center;padding:1rem;font-size:.9rem;color:rgba(74,60,49,.9)}
+
+  /* ---------- Accessibility & reduced motion ---------- */
+  :focus{outline:3px solid var(--accent-2);outline-offset:3px}
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+
+  /* ---------- small screens ---------- */
+  @media (max-width:520px){
+    h1{font-size:2rem}
+    .logo{font-size:3.2rem}
+    .item-buttons button{width:52px;height:52px;font-size:1.1rem}
+  }
+</style>
+</head>
+<body>
+  <!-- NAV -->
+  <nav aria-label="Main navigation">
+    <div class="nav-inner container" role="navigation">
+      <button class="nav-btn" data-target="home" aria-current="page">Home</button>
+      <button class="nav-btn" data-target="learning">Learning</button>
+      <button class="nav-btn" data-target="rhymes">Rhymes</button>
+      <button class="nav-btn" data-target="parental">Parental Control</button>
+      <button class="nav-btn" data-target="progress">Progress</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <header id="home" class="container" aria-labelledby="site-title">
+    <div class="logo" aria-hidden="true">🌞</div>
+    <h1 id="site-title">Happy Dayzzz</h1>
+    <p style="max-width:720px;margin:0 auto 1rem;">Welcome! This is a demo interactive learning site for play school children — alphabets, numbers, shapes, rhymes and safe parental controls. (Demo uses localStorage)</p>
+    <button class="cta" id="start-learning">Start Learning</button>
+  </header>
+
+  <main class="container">
+    <!-- LEARNING -->
+    <section id="learning" class="card" aria-labelledby="learning-title">
+      <h2 id="learning-title">Learning Section</h2>
+      <div class="tabs" role="tablist" aria-label="Learning tabs">
+        <button class="tab-btn" role="tab" data-tab="alphabets" aria-selected="true">Alphabets</button>
+        <button class="tab-btn" role="tab" data-tab="numbers" aria-selected="false">Numbers</button>
+        <button class="tab-btn" role="tab" data-tab="shapes" aria-selected="false">Shapes</button>
+      </div>
+
+      <div class="learning-wrapper">
+        <div class="learning-content card" id="learning-panel">
+          <!-- Alphabets panel -->
+          <div id="panel-alphabets" role="region" aria-label="Alphabets panel">
+            <div class="item-buttons" id="alphabet-buttons" aria-hidden="false">
+              <!-- Buttons injected by JS -->
+            </div>
+            <div class="display-area" id="alphabet-display" aria-live="polite"></div>
+          </div>
+
+          <!-- Numbers panel (hidden by default) -->
+          <div id="panel-numbers" role="region" aria-label="Numbers panel" hidden>
+            <div class="item-buttons" id="number-buttons"></div>
+            <div class="display-area" id="number-display" aria-live="polite"></div>
+          </div>
+
+          <!-- Shapes panel (hidden by default) -->
+          <div id="panel-shapes" role="region" aria-label="Shapes panel" hidden>
+            <div class="item-buttons" id="shape-buttons"></div>
+            <div class="display-area" id="shape-display" aria-live="polite"></div>
+          </div>
+
+          <!-- Star burst (injected on click) -->
+          <div id="star-place" class="star-burst" aria-hidden="true"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RHYMES -->
+    <section id="rhymes" class="card" aria-labelledby="rhymes-title">
+      <h2 id="rhymes-title">Rhymes</h2>
+      <div class="rhyme-card">
+        <div class="rhyme-title">Twinkle Twinkle Little Star (Demo)</div>
+        <div class="video-container" title="YouTube rhyme">
+          <!-- Demo YouTube embed (note: autoplay often blocked by browser) -->
+          <iframe id="yt1" src="https://www.youtube.com/embed/yCjJyiqpAuU?rel=0" title="Twinkle Rhyme" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <!-- simple instruction -->
+        <div style="text-align:center;margin-top:.6rem;color:#7c2d12;font-weight:800">Use the Play button on the video to play/pause</div>
+      </div>
+
+      <div class="rhyme-card">
+        <div class="rhyme-title">If You're Happy and You Know It (Demo)</div>
+        <div class="video-container">
+          <iframe id="yt2" src="https://www.youtube.com/embed/71hqRT9U0wg?rel=0" title="Happy Rhyme" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARENTAL CONTROL -->
+    <section id="parental" class="card" aria-labelledby="parental-title">
+      <h2 id="parental-title">Parental Control (Demo)</h2>
+      <div class="parental-card">
+        <label for="time-select">Set screen time limit:</label>
+        <select id="time-select" aria-label="Screen time">
+          <option value="30">30 minutes</option>
+          <option value="60">60 minutes</option>
+          <option value="120">120 minutes</option>
+        </select>
+
+        <label for="pin-input">Parent PIN (default: 1234)</label>
+        <input id="pin-input" type="password" inputmode="numeric" placeholder="Enter PIN to unlock/extend (default 1234)" aria-label="Parent PIN">
+
+        <button id="apply-limit" style="margin-top:.6rem">Apply Limit</button>
+
+        <div style="margin-top:.8rem" class="countdown" id="countdown-display">No timer set</div>
+
+        <div style="margin-top:.7rem;display:flex;gap:.5rem">
+          <button id="extend-15" style="flex:1">Extend +15 min (PIN)</button>
+          <button id="clear-timer" style="flex:1;background:#ef4444;color:#fff">Clear Timer</button>
+        </div>
+
+        <small style="display:block;margin-top:.6rem;color:#6b4b39">*Timer state is saved locally for this demo (localStorage).</small>
+      </div>
+    </section>
+
+    <!-- BREAK OVERLAY -->
+    <div id="break-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+      <h3>Break Time — Please rest your eyes!</h3>
+      <p style="max-width:520px;text-align:center;margin-bottom:1rem">Screen time limit reached. Ask a parent to enter the PIN to extend time.</p>
+      <button id="unlock-overlay">Enter PIN to extend</button>
+    </div>
+
+    <!-- PROGRESS -->
+    <section id="progress" class="card" aria-labelledby="progress-title">
+      <h2 id="progress-title">Progress Tracker</h2>
+      <div class="progress-card">
+        <div class="progress-list" id="progress-list">Nothing learned yet</div>
+        <button id="reset-progress">Reset Progress</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    &copy; <span id="year"></span> Happy Dayzzz Play School — Demo
+  </footer>
+
+<script>
+/* ============================
+   Demo front-end logic (single-file)
+   Key features:
+   - Alphabets A-D (click to show image + TTS)
+   - Numbers 1-3 (click to show N icons + TTS)
+   - Shapes (SVG) + TTS
+   - Progress stored in localStorage (key: hd_progress)
+   - Parental timer stored in localStorage (key: hd_timer_end)
+   - Parent PIN (default '1234') check for extending timer
+   - Star burst animation (CSS + small JS control)
+   ============================ */
+
+/* ---- Utility helpers ---- */
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+const NOW = () => new Date().getTime();
+
+/* ---- Persisted storage keys ---- */
+const STORAGE_PROGRESS = 'hd_progress_v1'; // array of strings
+const STORAGE_TIMER_END = 'hd_timer_end_v1'; // timestamp (ms)
+const STORAGE_PIN = 'hd_parent_pin_v1'; // optional custom pin
+
+/* ---- Data for learning ---- */
+const ALPHABET_DATA = [
+  {letter:'A', word:'Apple', img:'https://upload.wikimedia.org/wikipedia/commons/1/15/Red_Apple.jpg'},
+  {letter:'B', word:'Ball', img:'https://upload.wikimedia.org/wikipedia/commons/7/7a/Basketball.png'},
+  {letter:'C', word:'Cat', img:'https://upload.wikimedia.org/wikipedia/commons/3/3a/Cat03.jpg'},
+  {letter:'D', word:'Dog', img:'https://upload.wikimedia.org/wikipedia/commons/6/6e/Golde33443.jpg'} // placeholder
+];
+const NUMBER_DATA = [
+  {n:'1', word:'One', img:'https://upload.wikimedia.org/wikipedia/commons/7/7a/Basketball.png', count:1},
+  {n:'2', word:'Two', img:'https://upload.wikimedia.org/wikipedia/commons/7/7a/Basketball.png', count:2},
+  {n:'3', word:'Three', img:'https://upload.wikimedia.org/wikipedia/commons/7/7a/Basketball.png', count:3}
+];
+const SHAPES_DATA = [
+  {name:'Circle', svg: `<svg viewBox="0 0 100 100" width="84" height="84"><circle cx="50" cy="50" r="38" fill="#fbbf24" stroke="#b45309" stroke-width="4"/></svg>`},
+  {name:'Square', svg:`<svg viewBox="0 0 100 100" width="84" height="84"><rect x="18" y="18" width="64" height="64" fill="#60a5fa" stroke="#1e40af" stroke-width="4"/></svg>`},
+  {name:'Triangle', svg:`<svg viewBox="0 0 100 100" width="84" height="84"><polygon points="50,12 88,85 12,85" fill="#f87171" stroke="#b91c1c" stroke-width="4"/></svg>`}
+];
+
+/* ---- DOM refs ---- */
+const navButtons = $$('.nav-btn');
+const startBtn = $('#start-learning');
+const tabs = $$('.tab-btn');
+const panelAlph = $('#panel-alphabets');
+const panelNum = $('#panel-numbers');
+const panelShapes = $('#panel-shapes');
+const alphabetButtonsRoot = $('#alphabet-buttons');
+const alphabetDisplay = $('#alphabet-display');
+const numberButtonsRoot = $('#number-buttons');
+const numberDisplay = $('#number-display');
+const shapeButtonsRoot = $('#shape-buttons');
+const shapeDisplay = $('#shape-display');
+const starPlace = $('#star-place');
+const progressListEl = $('#progress-list');
+const resetProgressBtn = $('#reset-progress');
+const applyLimitBtn = $('#apply-limit');
+const timeSelect = $('#time-select');
+const pinInput = $('#pin-input');
+const countdownDisplay = $('#countdown-display');
+const breakOverlay = $('#break-overlay');
+const unlockOverlayBtn = $('#unlock-overlay');
+const extend15Btn = $('#extend-15');
+const clearTimerBtn = $('#clear-timer');
+const yearEl = $('#year');
+
+/* ---- Init UI on load ---- */
+yearEl.textContent = new Date().getFullYear();
+
+/* Navigation behavior */
+navButtons.forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const t = btn.dataset.target;
+    // update aria-current
+    navButtons.forEach(b=>b.removeAttribute('aria-current'));
+    btn.setAttribute('aria-current','page');
+    const el = document.getElementById(t);
+    if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+});
+
+/* Start learning CTA */
+startBtn.addEventListener('click', ()=>{
+  document.querySelector('[data-target="learning"]').click();
+});
+
+/* Tabs logic */
+tabs.forEach(tb=>{
+  tb.addEventListener('click', ()=>{
+    tabs.forEach(x=>x.setAttribute('aria-selected','false'));
+    tb.setAttribute('aria-selected','true');
+    const target = tb.dataset.tab;
+    panelAlph.hidden = target !== 'alphabets';
+    panelNum.hidden = target !== 'numbers';
+    panelShapes.hidden = target !== 'shapes';
+  });
+});
+
+/* ---- Render buttons for alphabet/number/shape ---- */
+function renderAlphabetButtons(){
+  alphabetButtonsRoot.innerHTML = '';
+  ALPHABET_DATA.forEach(a=>{
+    const btn = document.createElement('button');
+    btn.textContent = a.letter;
+    btn.setAttribute('aria-pressed','false');
+    btn.addEventListener('click', ()=> selectAlphabet(a, btn));
+    alphabetButtonsRoot.appendChild(btn);
+  });
+}
+function renderNumberButtons(){
+  numberButtonsRoot.innerHTML = '';
+  NUMBER_DATA.forEach(n=>{
+    const btn = document.createElement('button');
+    btn.textContent = n.n;
+    btn.setAttribute('aria-pressed','false');
+    btn.addEventListener('click', ()=> selectNumber(n, btn));
+    numberButtonsRoot.appendChild(btn);
+  });
+}
+function renderShapeButtons(){
+  shapeButtonsRoot.innerHTML = '';
+  SHAPES_DATA.forEach(s=>{
+    const wrapper = document.createElement('div');
+    const btn = document.createElement('button');
+    btn.className = 'shape-button';
+    btn.innerHTML = s.svg;
+    btn.setAttribute('aria-pressed','false');
+    btn.addEventListener('click', ()=> selectShape(s, btn));
+    const label = document.createElement('div');
+    label.className = 'shape-label';
+    label.style.textAlign = 'center';
+    label.style.marginTop = '.35rem';
+    label.style.fontWeight = '800';
+    label.textContent = s.name;
+    const col = document.createElement('div');
+    col.style.display = 'flex';
+    col.style.flexDirection = 'column';
+    col.style.alignItems = 'center';
+    col.style.gap = '.3rem';
+    col.appendChild(btn);
+    col.appendChild(label);
+    shapeButtonsRoot.appendChild(col);
+  });
+}
+
+/* ---- TTS helper (Web Speech API) ---- */
+function speak(text){
+  if(!('speechSynthesis' in window)){
+    // fallback: briefly show text
+    showToast("TTS not supported in this browser");
+    return;
+  }
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    // prefer local language voice if available (demo)
+    window.speechSynthesis.speak(u);
+  }catch(e){
+    console.warn('TTS err',e);
+  }
+}
+
+/* ---- Progress (localStorage) ---- */
+function loadProgress(){ try{ const s=localStorage.getItem(STORAGE_PROGRESS); return s? JSON.parse(s): []; }catch(e){return []} }
+function saveProgress(arr){ localStorage.setItem(STORAGE_PROGRESS, JSON.stringify(arr)); updateProgressUI(); }
+function addProgress(item){
+  const cur = loadProgress();
+  if(!cur.includes(item)){ cur.push(item); saveProgress(cur); }
+}
+function resetProgress(){
+  localStorage.removeItem(STORAGE_PROGRESS);
+  updateProgressUI();
+}
+
+/* update progress UI */
+function updateProgressUI(){
+  const cur = loadProgress();
+  progressListEl.textContent = cur.length? cur.join(', '): 'Nothing learned yet';
+}
+
+/* ---- Selection handlers (show display, tts, add progress, star) ---- */
+function selectAlphabet(a, btn){
+  // mark pressed states
+  $$('#alphabet-buttons button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  btn.setAttribute('aria-pressed','true');
+
+  alphabetDisplay.innerHTML = `<img src="${a.img}" alt="${a.word}"><p>${a.letter} for ${a.word}</p>`;
+  speak(`${a.letter} for ${a.word}`);
+  addProgress(a.letter);
+  triggerStarBurst();
+}
+function selectNumber(n, btn){
+  $$('#number-buttons button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  btn.setAttribute('aria-pressed','true');
+  // create N balls
+  numberDisplay.innerHTML = `<p>${n.word}</p><div class="balls-container">${Array(n.count).fill(0).map(()=>`<img src="${n.img}" alt="ball">`).join('')}</div>`;
+  speak(n.word);
+  addProgress(n.n);
+  triggerStarBurst();
+}
+function selectShape(s, btn){
+  $$('#shape-buttons button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  btn.setAttribute('aria-pressed','true');
+  shapeDisplay.innerHTML = `<div style="display:flex;justify-content:center">${s.svg}</div><p>${s.name}</p>`;
+  speak(s.name);
+  addProgress(s.name);
+  triggerStarBurst();
+}
+
+/* ---- Star burst animation (adds elements then removes after animation) ---- */
+function triggerStarBurst(){
+  // create 5 small star svgs with varying translation vars
+  const wrapper = document.createElement('div');
+  wrapper.className = 'star-burst';
+  wrapper.setAttribute('aria-hidden','true');
+  const positions = [
+    {cls:'s1', tx:'0px', ty:'-8px'},
+    {cls:'s2', tx:'28px', ty:'-18px'},
+    {cls:'s3', tx:'28px', ty:'18px'},
+    {cls:'s4', tx:'0px', ty:'28px'},
+    {cls:'s5', tx:'-28px', ty:'0px'}
+  ];
+  positions.forEach((p,i)=>{
+    const s = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    s.setAttribute('viewBox','0 0 24 24');
+    s.classList.add('star-svg','star-anim');
+    s.style.left = positions[i].cls==='s1'?'50%':(positions[i].cls==='s2'?'86%':(positions[i].cls==='s3'?'86%':(positions[i].cls==='s4'?'50%':'14%')));
+    s.style.top = positions[i].cls==='s1'?'10%':(positions[i].cls==='s2'?'30%':(positions[i].cls==='s3'?'70%':(positions[i].cls==='s4'?'90%':'50%')));
+    // pass translation to animation end
+    s.style.setProperty('--tx', positions[i].tx);
+    s.style.setProperty('--ty', positions[i].ty);
+    s.innerHTML = '<path d="M12 .587l3.668 7.431L23.5 9.748l-5.75 5.602L19.334 24 12 19.897 4.666 24 6.25 15.35 0.5 9.748l7.832-1.73L12 .587z"/>';
+    wrapper.appendChild(s);
+  });
+  starPlace.appendChild(wrapper);
+  // remove after animation time
+  setTimeout(()=>{ starPlace.removeChild(wrapper); }, 1100);
+}
+
+/* ---- Parental timer logic ---- */
+function getTimerEnd(){ const v = localStorage.getItem(STORAGE_TIMER_END); return v? Number(v): null; }
+function setTimerEnd(ts){ if(ts) localStorage.setItem(STORAGE_TIMER_END, String(ts)); else localStorage.removeItem(STORAGE_TIMER_END); }
+
+function updateCountdownUI(){
+  const end = getTimerEnd();
+  if(!end){ countdownDisplay.textContent = 'No timer set'; breakOverlay.classList.remove('active'); breakOverlay.setAttribute('aria-hidden','true'); return; }
+  const remaining = end - NOW();
+  if(remaining <= 0){
+    // time up
+    countdownDisplay.textContent = '00:00 — Time up';
+    // show overlay
+    breakOverlay.classList.add('active');
+    breakOverlay.setAttribute('aria-hidden','false');
+    return;
+  }
+  const mins = Math.floor(remaining/60000);
+  const secs = Math.floor((remaining%60000)/1000);
+  countdownDisplay.textContent = `${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')} left`;
+}
+
+/* tick every second */
+setInterval(()=>{ updateCountdownUI(); }, 1000);
+
+/* Apply limit button */
+applyLimitBtn.addEventListener('click', ()=>{
+  const minutes = Number(timeSelect.value)||30;
+  const pin = pinInput.value.trim();
+  // If user set a custom PIN into storage, keep it; otherwise default pin = 1234
+  const savedPin = localStorage.getItem(STORAGE_PIN) || '1234';
+  // if user typed a new PIN into pinInput that is not numeric of length>=3, we treat it as "set new pin"
+  if(pin && pin !== savedPin && /^\d{3,6}$/.test(pin)){
+    // set new pin
+    localStorage.setItem(STORAGE_PIN, pin);
+    showToast('New parent PIN saved');
+  }
+  const end = NOW() + minutes*60000;
+  setTimerEnd(end);
+  updateCountdownUI();
+  showToast(`Timer set for ${minutes} minutes`);
+});
+
+/* Clear timer */
+clearTimerBtn.addEventListener('click', ()=>{
+  setTimerEnd(null);
+  updateCountdownUI();
+  showToast('Timer cleared');
+});
+
+/* Overlay unlock - ask for PIN to extend */
+unlockOverlayBtn.addEventListener('click', async ()=>{
+  const code = prompt('Enter parent PIN to extend +15 minutes (default 1234):') || '';
+  const savedPin = localStorage.getItem(STORAGE_PIN) || '1234';
+  if(code === savedPin){
+    const end = Math.max(getTimerEnd() || NOW(), NOW()) + 15*60000;
+    setTimerEnd(end);
+    breakOverlay.classList.remove('active');
+    breakOverlay.setAttribute('aria-hidden','true');
+    showToast('Timer extended by 15 minutes');
+  } else {
+    alert('Wrong PIN');
+  }
+});
+
+/* quick extend button */
+extend15Btn.addEventListener('click', ()=>{
+  const code = pinInput.value.trim();
+  const savedPin = localStorage.getItem(STORAGE_PIN) || '1234';
+  if(code === savedPin){
+    const end = Math.max(getTimerEnd() || NOW(), NOW()) + 15*60000;
+    setTimerEnd(end);
+    updateCountdownUI();
+    showToast('Extended 15 minutes');
+  } else {
+    alert('Enter valid PIN in the PIN field to extend (default 1234).');
+  }
+});
+
+/* ---- Progress reset ---- */
+resetProgressBtn.addEventListener('click', ()=>{ if(confirm('Reset all progress?')) resetProgress(); });
+
+/* ---- Small helper: toast (temp) ---- */
+let toastTimer = null;
+function showToast(msg, ms=1800){
+  let el = document.getElementById('hd-toast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'hd-toast';
+    el.style.position = 'fixed';
+    el.style.left = '50%';
+    el.style.bottom = '20px';
+    el.style.transform = 'translateX(-50%)';
+    el.style.background = 'rgba(0,0,0,0.75)';
+    el.style.color = '#fff';
+    el.style.padding = '8px 14px';
+    el.style.borderRadius = '10px';
+    el.style.fontWeight = '800';
+    el.style.zIndex = 9999;
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.style.opacity = '1';
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ el.style.opacity='0'; }, ms);
+}
+
+/* ---- Init rendering & load state ---- */
+function init(){
+  renderAlphabetButtons();
+  renderNumberButtons();
+  renderShapeButtons();
+  updateProgressUI();
+  // if timer exists and expired, show overlay
+  updateCountdownUI();
+  // keyboard support: number keys & letters A-D trigger items when learning visible
+  document.addEventListener('keydown', (e)=>{
+    const activeTab = tabs.find(t=>t.getAttribute('aria-selected')==='true').dataset.tab;
+    if(activeTab==='alphabets' && /[a-dA-D]/.test(e.key)){
+      const key = e.key.toUpperCase();
+      const item = ALPHABET_DATA.find(x=>x.letter===key);
+      if(item) selectAlphabet(item, document.querySelector(`#alphabet-buttons button:enabled:nth-child(${ALPHABET_DATA.indexOf(item)+1})`));
+    }
+    if(activeTab==='numbers' && /^[1-3]$/.test(e.key)){
+      const item = NUMBER_DATA.find(x=>x.n===e.key);
+      if(item) selectNumber(item, document.querySelector(`#number-buttons button:enabled:nth-child(${NUMBER_DATA.indexOf(item)+1})`));
+    }
+  });
+}
+
+/* Call init */
+init();
+
+/* ---- Helpful: load any saved PIN & auto-suggest in pinInput placeholder ---- */
+const savedPin = localStorage.getItem(STORAGE_PIN) || '1234';
+pinInput.placeholder = `Enter PIN to extend (default ${savedPin})`;
+
+/* ---- On first load show a tiny hint toast ---- */
+setTimeout(()=>showToast('Demo ready — click Alphabets/Numbers/Shapes to try. Parent PIN default = 1234'), 700);
+
+</script>
+</body>
+</html>
